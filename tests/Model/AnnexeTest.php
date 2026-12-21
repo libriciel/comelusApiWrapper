@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Libriciel\ComelusApiWrapper\Test\Model;
 
 use Libriciel\ComelusApiWrapper\ComelusException;
 use Libriciel\ComelusApiWrapper\Model\Annexe;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use TypeError;
 
-class AnnexeTest extends TestCase
+final class AnnexeTest extends TestCase
 {
     public function testCreateValidAnnexe(): void
     {
@@ -17,24 +21,8 @@ class AnnexeTest extends TestCase
         );
         $annexe = new Annexe('Annexe 1', 1, $uploadedFile);
 
-        $this->assertEquals('Annexe 1', $annexe->getName());
-        $this->assertEquals(1, $annexe->getRank());
-        $this->assertInstanceOf(UploadedFile::class, $annexe->getUploadedFile());
-    }
-
-    public function testCreateAnnexeWithEmptyName(): void
-    {
-        $annexe = new Annexe(
-            '',
-            1,
-            new UploadedFile(
-                __DIR__ . '/../resources/test.pdf',
-                'test.pdf'
-            )
-        );
-
-        $this->assertEquals('', $annexe->getName());
-        $this->assertEquals(1, $annexe->getRank());
+        $this->assertSame('Annexe 1', $annexe->getName());
+        $this->assertSame(1, $annexe->getRank());
         $this->assertInstanceOf(UploadedFile::class, $annexe->getUploadedFile());
     }
 
@@ -48,11 +36,11 @@ class AnnexeTest extends TestCase
 
         $annexe = new Annexe($maxName, 1, $uploadedFile);
 
-        $this->assertEquals($maxName, $annexe->getName());
+        $this->assertSame($maxName, $annexe->getName());
         $this->assertInstanceOf(UploadedFile::class, $annexe->getUploadedFile());
     }
 
-    public function testCreateAnnexeWithNameToLongThrowsException(): void
+    public function testCreateAnnexeWithNameTooLongThrowsException(): void
     {
         $this->expectException(ComelusException::class);
         $this->expectExceptionMessage("The field 'annexe name' must not exceed 512 characters.");
@@ -72,7 +60,7 @@ class AnnexeTest extends TestCase
     public function testCreateAnnexeWithNegativeRankThrowsException(): void
     {
         $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("annexe rank must be a positive integer");
+        $this->expectExceptionMessage('annexe rank must be greater than 0');
 
         new Annexe(
             'Annexe 1',
@@ -84,24 +72,66 @@ class AnnexeTest extends TestCase
         );
     }
 
-    public function testCreateAnnexeWithZeroRankIsAllowed(): void
+    /**
+     * Comélus refuse `!$annexe['name']` (ApiV2Manager) : '' et '0' sont refusés.
+     */
+    #[DataProvider('emptyNameProvider')]
+    public function testCreateAnnexeWithEmptyNameThrowsException(string $name): void
     {
-        $uploadedFile = new UploadedFile(
-            __DIR__ . '/../resources/test.pdf',
-            'test.pdf'
-        );
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('annexe name must be not empty');
+        $this->expectExceptionCode(400);
 
-        $annexe = new Annexe('Annexe 0', 0, $uploadedFile);
-
-        $this->assertEquals(0, $annexe->getRank());
-        $this->assertInstanceOf(UploadedFile::class, $annexe->getUploadedFile());
+        new Annexe($name, 1, $this->uploadedFile());
     }
 
-//    public function testCreateAnnexeWithNoUploadedFileThrowsException(): void
-//    {
-//        $this->expectException(ComelusException::class);
-//        $this->expectExceptionMessage("annexe uploadedfile must not be null");
-//
-//        new Annexe('Annexe 1', 1, null);
-//    }
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function emptyNameProvider(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'zero' => ['0'];
+    }
+
+    public function testCreateAnnexeWithBlankNameThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('annexe name must be not empty');
+
+        new Annexe('   ', 1, $this->uploadedFile());
+    }
+
+    public function testCreateAnnexeWithNullNameThrowsTypeError(): void
+    {
+        $this->expectException(TypeError::class);
+
+        /** @phpstan-ignore argument.type */
+        new Annexe(null, 1, $this->uploadedFile());
+    }
+
+    public function testCreateAnnexeWithNullRankThrowsTypeError(): void
+    {
+        $this->expectException(TypeError::class);
+
+        /** @phpstan-ignore argument.type */
+        new Annexe('Annexe 1', null, $this->uploadedFile());
+    }
+
+    /**
+     * Comélus refuse `!$annexe['rank']` : contrairement au fichier, le rang 0 est refusé.
+     */
+    public function testCreateAnnexeWithZeroRankThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('annexe rank must be greater than 0');
+        $this->expectExceptionCode(400);
+
+        new Annexe('Annexe 1', 0, $this->uploadedFile());
+    }
+
+    private function uploadedFile(): UploadedFile
+    {
+        return new UploadedFile(__DIR__ . '/../resources/test.pdf', 'test.pdf');
+    }
 }
