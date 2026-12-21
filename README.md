@@ -6,7 +6,8 @@ serveur.
 
 ### Prérequis
 
-- PHP 8.3 ou supérieur, avec l'extension `json`
+- PHP 8.4 ou supérieur, avec l'extension `json`
+- Symfony 8 (`symfony/http-foundation` et `symfony/mime` ^8.1) ; les projets encore en Symfony 7 restent sur la 4.x
 - Un client HTTP [PSR-18](https://www.php-fig.org/psr/psr-18/) et des fabriques de requêtes et de flux
 [PSR-17](https://www.php-fig.org/psr/psr-17/)
 - Comélus avec l'API v2 (contrôles alignés sur Comélus 1.3.13)
@@ -16,6 +17,18 @@ serveur.
 ```bash
 composer require libriciel/comelus-api-wrapper
 ```
+
+### Mise à jour depuis la version 4.x
+
+```bash
+composer require libriciel/comelus-api-wrapper:^5.0
+```
+
+La version 5.0 ne change pas l'API de la lib. Elle passe toutes les dépendances en dernière version majeure :
+
+- **PHP 8.4 minimum** (au lieu de 8.3), imposé par Symfony 8 ;
+- **Symfony 8** : `symfony/http-foundation` et `symfony/mime` en ^8.1 (au lieu de ^7.3). Un projet en Symfony 7 doit
+rester sur la 4.x.
 
 ### Mise à jour depuis la version 3.x
 
@@ -144,7 +157,7 @@ try {
 
 ## Développement
 
-L'environnement de développement tourne dans Docker (PHP 8.3, la version minimale supportée) :
+L'environnement de développement tourne dans Docker (PHP 8.4, la version minimale supportée ; `PHP_VERSION=8.6 make build` pour une autre version) :
 
 | Commande | Rôle |
 |---|---|
@@ -157,4 +170,5 @@ L'environnement de développement tourne dans Docker (PHP 8.3, la version minima
 | `make ecs-fix` | Corrige le style de code |
 | `make shell` | Ouvre un terminal dans le conteneur |
 
-La CI exécute les tests sur PHP 8.3, 8.4 et 8.5.
+La CI exécute les tests sur PHP 8.4, 8.5 et 8.6. Xdebug n'a pas encore de version stable pour PHP 8.6 : les tests y
+tournent sans couverture de code.
