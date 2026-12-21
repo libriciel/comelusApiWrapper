@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a30a74f2f23cfa601b738293f1734b81",
+    "content-hash": "94deff6e8260cb248f34c68cf948f290",
     "packages": [
         {
             "name": "nyholm/psr7",
