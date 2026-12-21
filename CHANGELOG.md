@@ -1,6 +1,19 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## [5.0.0] - 2026-XX-XX
+
+Version majeure : toutes les dépendances passent en dernière version majeure. L'API de la lib ne change pas.
+
+### Changements incompatibles
+- PHP 8.4 minimum (contrainte `^8.4` au lieu de `^8.3`), requis par Symfony 8 et PHPUnit 13
+- `symfony/http-foundation` et `symfony/mime` en `^8.1` (au lieu de `^7.3`) : les projets en Symfony 7 restent sur la 4.x
+
+### Evolutions socle technique
+- Dépendances de développement en dernière version : PHPUnit 13, `symfony/uid` 8, PHPStan 2.3, ECS 13.3 ; `nyholm/psr7` 1.8.3
+- Image Docker PHP 8.4 par défaut (version minimale supportée), mbstring installé quand l'image ne le fournit pas (PHP 8.6)
+- CI : tests sur PHP 8.4, 8.5 et 8.6 (sans couverture sur 8.6, faute de Xdebug compatible), analyse statique sur PHP 8.4, image Sonar mise à jour
+
 ## [4.0.0] - 2026-XX-XX
 
 Version majeure : voir la section « Mise à jour depuis la version 3.x » du README.
