@@ -1,7 +1,6 @@
 {
     "name": "libriciel/comelus-api-wrapper",
     "license": "AGPL-3.0-or-later",
-    "version": "3.0.1",
     "authors": [
         {
             "name": "Théo GUILLON",
