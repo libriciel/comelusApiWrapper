@@ -1,28 +1,45 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Libriciel\ComelusApiWrapper\Model;
 
+use Libriciel\ComelusApiWrapper\ComelusException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-class File
+final class File
 {
     use ValidatorTrait;
 
+    private readonly string $category;
+
+    /** @var array<Annexe> */
+    private array $annexes;
+
+    /**
+     * @param ?string $category optional: null or blank is sent empty, the dossier then has no category
+     * @param ?array<Annexe> $annexes
+     *
+     * @throws ComelusException
+     */
     public function __construct(
-        private readonly string $category,
+        ?string $category,
         private readonly string $name,
         private readonly int $rank,
-        private readonly UploadedFile $uploadedfile,
-        private ?array $annexes,
+        private readonly UploadedFile $uploadedFile,
+        ?array $annexes = [],
     ) {
-        if ($category !== null) {
-            $this->validateString($category, 'file category');
-            $this->validateLength($category, 255, 'file category');
+        $this->category = $this->normalizeOptionalString($category);
+
+        if ($this->category !== '') {
+            $this->validateLength($this->category, 255, 'file category');
         }
 
-        $this->validateLength($name, 512, 'file name');
-        $this->validatePositiveInt($rank, 'file rank');
-        $this->validateUploadedFile($uploadedfile, 'file uploadedfile');
+        $this->validateNotEmpty($this->name, 'file name');
+        $this->validateLength($this->name, 512, 'file name');
+        $this->validatePositiveInt($this->rank, 'file rank');
+        $this->validateUploadedFile($this->uploadedFile, 'file uploadedFile');
+
         $this->annexes = $annexes ?? [];
     }
 
@@ -41,12 +58,15 @@ class File
         return $this->rank;
     }
 
-    public function getUploadedfile(): UploadedFile
+    public function getUploadedFile(): UploadedFile
     {
-        return $this->uploadedfile;
+        return $this->uploadedFile;
     }
 
-    public function getAnnexes(): ?array
+    /**
+     * @return array<Annexe>
+     */
+    public function getAnnexes(): array
     {
         return $this->annexes;
     }

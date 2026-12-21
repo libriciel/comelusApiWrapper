@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Libriciel\ComelusApiWrapper\Test\Model;
 
 use Libriciel\ComelusApiWrapper\ComelusException;
@@ -9,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Uid\Uuid;
 
-class DossierTest extends TestCase
+final class DossierTest extends TestCase
 {
     // Test pour un dossier valide
     public function testCreateValidDossier(): void
@@ -28,9 +30,9 @@ class DossierTest extends TestCase
             [$file]
         );
 
-        $this->assertEquals('Projet Alpha', $dossier->getName());
-        $this->assertEquals('Description du projet', $dossier->getDescription());
-        $this->assertEquals($uuid, $dossier->getMailingListId());
+        $this->assertSame('Projet Alpha', $dossier->getName());
+        $this->assertSame('Description du projet', $dossier->getDescription());
+        $this->assertSame($uuid, $dossier->getMailingListId());
         $this->assertCount(1, $dossier->getAttachedFiles());
     }
 
@@ -38,7 +40,7 @@ class DossierTest extends TestCase
     public function testCreateDossierWithEmptyNameThrowsException(): void
     {
         $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("dossier name must be not empty");
+        $this->expectExceptionMessage('dossier name must be not empty');
 
         $uuid = Uuid::v7()->toRfc4122();
         $file = new File(
@@ -59,7 +61,7 @@ class DossierTest extends TestCase
     public function testCreateDossierWithInvalidUuidThrowsException(): void
     {
         $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("dossier mailingListId is not id valid");
+        $this->expectExceptionMessage('dossier mailingListId is not a valid UUID');
 
         $file = new File(
             'Facture',
@@ -84,52 +86,18 @@ class DossierTest extends TestCase
     public function testCreateDossierWithNoFilesThrowsException(): void
     {
         $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("Dossier must contain at least one file");
+        $this->expectExceptionMessage('Dossier must contain at least one file');
 
         $uuid = Uuid::v7()->toRfc4122();
 
         new Dossier('Projet Alpha', 'Description du projet', $uuid, []);
     }
 
-    // Nom de dossier longueur maximale autorisée (512)
-    public function testCreateDossierWithMaxNameLengthAllowed(): void
-    {
-        $uuid = Uuid::v7()->toRfc4122();
-        $maxName = str_repeat('a', 512);
-        $uploadedFile = new UploadedFile(
-            __DIR__ . '/../resources/test.pdf',
-            'test.pdf'
-        );
-        $file = new File('Facture', 'facture.pdf', 1, $uploadedFile, []);
-
-        $dossier = new Dossier($maxName, 'Desc', $uuid, [$file]);
-
-        $this->assertEquals($maxName, $dossier->getName());
-        $this->assertEquals('Desc', $dossier->getDescription());
-    }
-
-    // Nom de dossier trop long (>512) doit lever une exception
-    public function testCreateDossierWithNameTooLongThrowsException(): void
-    {
-        $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("The field 'dossier name' must not exceed 512 characters.");
-
-        $uuid = Uuid::v7()->toRfc4122();
-        $tooLongName = substr(str_repeat(md5((string) mt_rand()), 513), 0, 513);
-        $uploadedFile = new UploadedFile(
-            __DIR__ . '/../resources/test.pdf',
-            'test.pdf'
-        );
-        $file = new File('Facture', 'facture.pdf', 1, $uploadedFile, []);
-
-        new Dossier($tooLongName, 'Desc', $uuid, [$file]);
-    }
-
     // Description vide doit lever une exception
     public function testCreateDossierWithEmptyDescriptionThrowsException(): void
     {
         $this->expectException(ComelusException::class);
-        $this->expectExceptionMessage("dossier description must be not empty");
+        $this->expectExceptionMessage('dossier description must be not empty');
 
         $uuid = Uuid::v7()->toRfc4122();
         $uploadedFile = new UploadedFile(
@@ -157,6 +125,60 @@ class DossierTest extends TestCase
 
         $dossier->addFile($file2);
         $this->assertCount(2, $dossier->getAttachedFiles());
-        $this->assertEquals('recu.pdf', $dossier->getAttachedFiles()[1]->getName());
+        $this->assertSame('recu.pdf', $dossier->getAttachedFiles()[1]->getName());
+    }
+
+    /**
+     * Comélus refuse `!$name` et `!$dossierDescription` (ApiV2Manager) : "0" est refusé comme ''.
+     */
+    public function testCreateDossierNamedZeroThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('dossier name must be not empty');
+        $this->expectExceptionCode(400);
+
+        new Dossier('0', 'Description', Uuid::v7()->toRfc4122(), [$this->file()]);
+    }
+
+    public function testCreateDossierWithZeroDescriptionThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('dossier description must be not empty');
+        $this->expectExceptionCode(400);
+
+        new Dossier('Nom', '0', Uuid::v7()->toRfc4122(), [$this->file()]);
+    }
+
+    public function testCreateDossierWithBlankDescriptionThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage('dossier description must be not empty');
+
+        new Dossier('Nom', '   ', Uuid::v7()->toRfc4122(), [$this->file()]);
+    }
+
+    /**
+     * Comélus refuse `strlen($name) >= 512` : 511 octets au plus.
+     */
+    public function testCreateDossierWithMaxNameLengthAllowed(): void
+    {
+        $maxName = str_repeat('a', 511);
+
+        $dossier = new Dossier($maxName, 'Desc', Uuid::v7()->toRfc4122(), [$this->file()]);
+
+        $this->assertSame($maxName, $dossier->getName());
+    }
+
+    public function testCreateDossierWithNameTooLongThrowsException(): void
+    {
+        $this->expectException(ComelusException::class);
+        $this->expectExceptionMessage("The field 'dossier name' must not exceed 511 characters.");
+
+        new Dossier(str_repeat('a', 512), 'Desc', Uuid::v7()->toRfc4122(), [$this->file()]);
+    }
+
+    private function file(): File
+    {
+        return new File('Facture', 'facture.pdf', 1, new UploadedFile(__DIR__ . '/../resources/test.pdf', 'test.pdf'));
     }
 }
