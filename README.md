@@ -7,7 +7,7 @@ serveur.
 ### Prérequis
 
 - PHP 8.4 ou supérieur, avec l'extension `json`
-- Symfony 8 (`symfony/http-foundation` et `symfony/mime` ^8.1) ; les projets encore en Symfony 7 restent sur la 4.x
+- Symfony 8 (`symfony/http-foundation` et `symfony/mime` ^8.1) ; les projets encore en Symfony 7 restent sur la 3.x
 - Un client HTTP [PSR-18](https://www.php-fig.org/psr/psr-18/) et des fabriques de requêtes et de flux
 [PSR-17](https://www.php-fig.org/psr/psr-17/)
 - Comélus avec l'API v2 (contrôles alignés sur Comélus 1.3.13)
@@ -18,25 +18,19 @@ serveur.
 composer require libriciel/comelus-api-wrapper
 ```
 
-### Mise à jour depuis la version 4.x
+### Mise à jour depuis la version 3.x
 
 ```bash
 composer require libriciel/comelus-api-wrapper:^5.0
 ```
 
-La version 5.0 ne change pas l'API de la lib. Elle passe toutes les dépendances en dernière version majeure :
+La version 5.0 passe toutes les dépendances en dernière version majeure :
 
 - **PHP 8.4 minimum** (au lieu de 8.3), imposé par Symfony 8 ;
 - **Symfony 8** : `symfony/http-foundation` et `symfony/mime` en ^8.1 (au lieu de ^7.3). Un projet en Symfony 7 doit
-rester sur la 4.x.
+rester sur la 3.x.
 
-### Mise à jour depuis la version 3.x
-
-```bash
-composer require libriciel/comelus-api-wrapper:^4.0
-```
-
-La version 4.0 introduit des changements incompatibles :
+Elle introduit aussi des changements incompatibles dans l'API de la lib :
 
 - **URL en `https://` uniquement** : `setUrl()` refuse désormais les URL en `http://`, pour que la clé d'API ne
 transite jamais en clair. Avant de mettre à jour, vérifier qu'aucune URL Comélus enregistrée n'utilise `http://`.
